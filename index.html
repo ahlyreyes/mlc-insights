@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snowball Ecom — NDAP</title>
+<style>
+.tab-bar { display:flex; background:#fff; border-bottom:2px solid #dde2ed; padding:0 16px; }
+.tab { padding:10px 20px; font-size:0.85rem; font-weight:600; cursor:pointer; color:#888; border-bottom:3px solid transparent; margin-bottom:-2px; }
+.tab.active { color:#0066cc; border-bottom:3px solid #0066cc; }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* Checklist table */
+.checklist-table { width:100%; border-collapse:collapse; min-width:700px; }
+.checklist-table th { background:#1a2035; color:#fff; padding:8px 10px; font-size:0.78rem; text-align:center; }
+.checklist-table td { border:1px solid #dde2ed; padding:6px 10px; font-size:0.82rem; text-align:center; }
+.checklist-table .page-name { text-align:left; font-weight:bold; color:#1a2035; background:#e8f0ff; }
+.checklist-table .total-row td { background:#1a2035; color:#fff; font-weight:bold; }
+.pct-good { color:#00a854; font-weight:bold; }
+.pct-warn { color:#e6a817; font-weight:bold; }
+.pct-bad  { color:#cc1a2e; font-weight:bold; }
+</style>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #eef2ff; color: #1a2035; font-size: 13px; }
+
+header {
+  background: #ffffff;
+  padding: 10px 16px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  border-bottom: 3px solid #0066cc;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+header h1 { font-size: 1.1rem; color: #1a2035; }
+header h1 span { color: #0066cc; }
+
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.controls label { font-size: 0.75rem; color: #4a5568; }
+input[type="date"], select {
+  background: #f0f2f8; color: #1a2035; border: 1px solid #dde2ed;
+  border-radius: 3px; padding: 4px 7px; font-size: 0.8rem;
+}
+.btn {
+  background: #0066cc; color: #fff; border: none;
+  padding: 5px 14px; border-radius: 3px; cursor: pointer; font-weight: bold; font-size: 0.8rem;
+}
+.btn:hover { background: #0052a3; }
+.btn:disabled { background: #aaa; cursor: not-allowed; }
+
+.legend-strip { display: flex; background: #fff; border-bottom: 1px solid #dde2ed; }
+.ls { padding: 6px 16px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.5px; }
+.ls-yellow { color: #b8860b; border-bottom: 3px solid #e6a817; }
+.ls-blue   { color: #0052cc; border-bottom: 3px solid #0052cc; }
+.ls-orange { color: #c85a00; border-bottom: 3px solid #d4580a; }
+.ls-red    { color: #cc1a2e; border-bottom: 3px solid #cc1a2e; }
+
+.container { padding: 12px; overflow-x: auto; }
+.loading { text-align: center; padding: 50px; color: #888; }
+.error { color: #cc1a2e; padding: 20px; }
+
+table { border-collapse: collapse; min-width: 900px; width: 100%; }
+th, td { border: 1px solid #dde2ed; padding: 3px 6px; vertical-align: middle; }
+
+/* Header */
+thead .hrow th {
+  background: #1a2035; color: #fff; text-align: center;
+  padding: 7px 6px; font-size: 0.8rem;
+}
+thead .hrow .date-header { color: #7eb8ff; font-size: 0.75rem; }
+
+/* Account row */
+.acc-row td {
+  background: #0066cc !important; color: #fff !important;
+  font-weight: bold; font-size: 0.85rem; padding: 7px 10px;
+  letter-spacing: 0.5px; text-transform: uppercase;
+}
+
+/* Campaign title row */
+.camp-title td {
+  background: #eef2ff !important; color: #1a2035 !important;
+  font-weight: bold; font-size: 0.8rem; padding: 5px 8px;
+  border-left: 3px solid #0066cc;
+}
+
+/* Metric rows */
+.mrow td { background: #f8f9ff; }
+.mlabel { color: #1a2035; font-size: 0.72rem; white-space: nowrap; padding: 3px 8px !important; background: #e8f0ff !important; }
+.mlabel-header { color: #0052cc; font-weight: bold; font-size: 0.72rem; background: #e8f0ff !important; }
+
+/* Budget/summary left cell */
+.budget-cell {
+  background: #dce8ff !important;
+  border-right: 2px solid #0066cc !important;
+  text-align: center; vertical-align: middle !important;
+  padding: 6px 4px !important;
+}
+
+/* Campaign name cell */
+.camp-cell {
+  background: #e8f0ff !important;
+  vertical-align: top !important;
+  padding: 6px 8px !important;
+  border-right: 1px solid #dde2ed !important;
+}
+
+/* ROAS color classes — light pastel backgrounds */
+.c-scale     { background: #e8f0ff !important; color: #0052cc !important; }
+.c-stay      { background: #fff3e0 !important; color: #c85a00 !important; }
+.c-stay-good { background: #1a1a1a !important; color: #ffffff !important; }
+.c-below     { background: #fffde7 !important; color: #b8860b !important; }
+.c-kill      { background: #fff0f1 !important; color: #cc1a2e !important; }
+.c-scaledown { background: #ffe4e1 !important; color: #990000 !important; }
+.c-empty     { background: #ffffff !important; color: #aaa !important; }
+
+.val-big  { font-size: 1.1rem; font-weight: bold; text-align: center; }
+.val-sm   { font-size: 0.8rem; text-align: center; color: #1a2035; }
+
+.ts { color: #00a854; font-size: 0.85rem; font-weight: bold; }
+.tsp { color: #cc1a2e; font-size: 0.85rem; font-weight: bold; }
+.tr { font-size: 1rem; font-weight: bold; }
+
+.last-updated { font-size: 0.7rem; color: #888; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐻 Snowball Ecom — <span>Next Day Advertising Plan</span></h1>
+  <div id="userBadge" style="font-size:0.8rem;color:#0066cc;font-weight:bold"></div>
+  <div class="controls">
+    <label>End Date:</label>
+    <input type="date" id="endDate">
+    <label>Days:</label>
+    <select id="daysSelect">
+      <option value="3" selected>3 days</option>
+      <option value="5">5 days</option>
+      <option value="7">7 days</option>
+    </select>
+    <button class="btn" id="refreshBtn" onclick="loadData()">🔄 Refresh</button>
+    <button class="btn" style="background:#555" onclick="window.location='/logout'">🚪 Logout</button>
+    <span class="last-updated" id="lastUpdated"></span>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('ndap', this)">📊 NDAP Dashboard</div>
+  <div class="tab" onclick="switchTab('checklist', this)">✅ Ads Spending Checklist</div>
+  <div class="tab" onclick="switchTab('history', this)" id="historyTab" style="display:none">📋 Action History</div>
+</div>
+
+<div class="legend-strip" id="ndap-legend">
+  <div class="ls ls-yellow">BELOW 2.69 ROAS</div>
+  <div class="ls ls-blue">3 ROAS ABOVE = SCALE</div>
+  <div class="ls ls-red">KILL</div>
+  <div class="ls" style="color:#fff;background:#1a1a1a;border-bottom:3px solid #000">CONSISTENT 2.7-2.99 = BLACK STAY</div>
+  <div class="ls" style="color:#990000;border-bottom:3px solid #990000">3 CONSEC. BAD DAYS = SCALE DOWN</div>
+</div>
+
+<div id="tab-ndap" class="tab-content active">
+<div class="container">
+  <div class="loading" id="loading">Loading NDAP data...</div>
+  <div id="tableContainer"></div>
+</div>
+</div>
+
+<div id="tab-history" class="tab-content">
+<div class="container">
+  <div style="padding:8px 0 12px;font-size:0.85rem;color:#555;font-weight:bold">📋 Action History — All Advertisers</div>
+  <div id="historyContainer"><div style="color:#888">Loading...</div></div>
+</div>
+</div>
+
+<div id="tab-checklist" class="tab-content">
+<div style="background:#fff;padding:10px 16px;border-bottom:1px solid #dde2ed;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+  <label style="font-size:0.8rem;color:#555">Date:</label>
+  <input type="date" id="checklistDate" style="background:#f0f2f8;color:#1a2035;border:1px solid #dde2ed;border-radius:3px;padding:4px 7px;font-size:0.8rem">
+  <button class="btn" onclick="loadChecklist()">🔄 Refresh</button>
+  <span id="checklistUpdated" style="font-size:0.7rem;color:#888"></span>
+</div>
+<div class="container">
+  <div class="loading" id="checklistLoading" style="display:none">Loading checklist data...</div>
+  <div id="checklistContainer"></div>
+</div>
+</div>
+
+<style>
+.action-btn { border:none; border-radius:4px; padding:4px 10px; font-size:0.75rem; cursor:pointer; font-weight:bold; }
+.modal-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center; }
+.modal-overlay.show { display:flex; }
+.modal { background:#fff;border-radius:10px;padding:28px;max-width:420px;width:90%; }
+.modal h3 { margin-bottom:12px;color:#1a2035; }
+.modal label { font-size:0.8rem;color:#555;display:block;margin-bottom:4px; }
+.modal input, .modal select, .modal textarea { width:100%;padding:8px;border:1px solid #dde;border-radius:4px;font-size:0.85rem;margin-bottom:12px; }
+.modal-btns { display:flex;gap:8px;justify-content:flex-end; }
+.logged-action { font-size:0.7rem;color:#00a854;font-style:italic;padding:3px 0; }
+</style>
+
+<div class="modal-overlay" id="actionModal">
+  <div class="modal">
+    <h3>📋 Log Action</h3>
+    <div id="modalCampaignInfo" style="font-size:0.8rem;color:#555;margin-bottom:12px;"></div>
+    <label>Action Taken</label>
+    <select id="modalAction">
+      <option value="SCALED">✅ SCALED — increased budget</option>
+      <option value="KILLED">🔴 KILLED — stopped campaign</option>
+      <option value="SCALE DOWN">📉 SCALED DOWN — reduced budget</option>
+      <option value="MONITORING">👀 MONITORING — will check tomorrow</option>
+      <option value="SKIPPED">⏭️ SKIPPED — no action taken</option>
+    </select>
+    <label>New Budget (if scaled/down)</label>
+    <input type="number" id="modalBudget" placeholder="e.g. 4160" />
+    <label>Notes (optional)</label>
+    <textarea id="modalNotes" rows="2" placeholder="Any additional notes..."></textarea>
+    <div class="modal-btns">
+      <button class="btn" style="background:#aaa" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="submitAction()">✅ Confirm (Locked)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentActionData = null;
+let actionLogs = {};
+let currentUser = null;
+
+fetch('/api/me').then(r=>r.json()).then(u=>{
+  currentUser = u;
+  document.getElementById('userBadge').textContent = '👤 ' + u.name + ' (' + u.role + ')';
+  if (u.role === 'admin') document.getElementById('historyTab').style.display = '';
+});
+
+fetch('/api/action-logs').then(r=>r.json()).then(logs=>{
+  logs.forEach(l => {
+    if (!actionLogs[l.campaign_key]) actionLogs[l.campaign_key] = [];
+    actionLogs[l.campaign_key].push(l);
+  });
+});
+
+function openActionModal(campaignKey, campaignName, adAccount, recommendation) {
+  currentActionData = { campaignKey, campaignName, adAccount, recommendation };
+  document.getElementById('modalCampaignInfo').innerHTML =
+    '<b>' + campaignName + '</b><br>Recommended: <b>' + (recommendation||'N/A') + '</b>';
+  document.getElementById('modalAction').value = recommendation === 'SCALE' ? 'SCALED' :
+    recommendation === 'KILL' ? 'KILLED' :
+    recommendation === 'SCALE DOWN' ? 'SCALE DOWN' : 'MONITORING';
+  document.getElementById('modalBudget').value = '';
+  document.getElementById('modalNotes').value = '';
+  document.getElementById('actionModal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('actionModal').classList.remove('show');
+  currentActionData = null;
+}
+
+async function submitAction() {
+  if (!currentActionData) return;
+  const action = document.getElementById('modalAction').value;
+  const budget = document.getElementById('modalBudget').value;
+  const notes = document.getElementById('modalNotes').value;
+  const res = await fetch('/api/action-log', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      campaign_key: currentActionData.campaignKey,
+      campaign_name: currentActionData.campaignName,
+      ad_account: currentActionData.adAccount,
+      recommendation: currentActionData.recommendation,
+      action_taken: action,
+      new_budget: budget ? parseFloat(budget) : null,
+      notes
+    })
+  });
+  const data = await res.json();
+  if (data.success) {
+    if (!actionLogs[currentActionData.campaignKey]) actionLogs[currentActionData.campaignKey] = [];
+    actionLogs[currentActionData.campaignKey].unshift({
+      action_taken: action, new_budget: budget||null,
+      done_by_name: currentUser.name, created_at: new Date().toLocaleString('en-PH')
+    });
+    closeModal();
+    loadData();
+  }
+}
+
+document.getElementById('endDate').value = new Date().toISOString().split('T')[0];
+
+const PHP = n => '₱' + Number(n||0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const FMT2 = n => Number(n||0).toFixed(2);
+
+function roasClass(roas, spend) {
+  if (!spend || spend === 0) return 'c-empty';
+  if (roas >= 3.0) return 'c-scale';
+  if (roas >= 2.7) return 'c-stay';
+  if (roas > 0)    return 'c-below';
+  return 'c-kill';
+}
+
+// Action plan per day — looks at trend UP TO that specific day
+function actionForDay(campaign, dates, targetDateIdx) {
+  // Only consider dates up to and including targetDateIdx
+  const datesUpTo = dates.slice(0, targetDateIdx + 1);
+  const spendDays = datesUpTo.filter(d => campaign.dates[d] && campaign.dates[d].spend > 0);
+  if (spendDays.length === 0) return { text: '', cls: 'c-empty' };
+
+  const roasValues = spendDays.map(d => campaign.dates[d].roas);
+  const n = roasValues.length;
+
+  // Count consecutive bad days from the end (most recent)
+  let consecutiveBad = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    if (roasValues[i] < 2.7) consecutiveBad++;
+    else break;
+  }
+
+  const stayDays = roasValues.filter(r => r >= 2.7 && r < 3.0).length;
+  const scaleDays = roasValues.filter(r => r >= 3.0).length;
+  const totalActiveDays = spendDays.length;
+  const latestRoas = roasValues[n - 1];
+
+  // Latest day is 3.0+ and has been scaling
+  if (latestRoas >= 3.0) return { text: 'SCALE', cls: 'c-scale' };
+
+  // Latest is 2.7-2.99 and consistent (no bad streak)
+  if (latestRoas >= 2.7 && consecutiveBad === 0) {
+    if (stayDays >= Math.ceil(totalActiveDays * 0.6))
+      return { text: 'STAY', cls: 'c-stay-good' };
+    return { text: 'STAY', cls: 'c-stay' };
+  }
+
+  // 3+ consecutive bad days after prior good performance
+  if (consecutiveBad >= 3 && totalActiveDays > consecutiveBad)
+    return { text: 'SCALE DOWN', cls: 'c-scaledown' };
+
+  // All days bad, no good history
+  if (consecutiveBad === totalActiveDays)
+    return { text: 'KILL', cls: 'c-kill' };
+
+  // 1-2 consecutive bad days
+  if (consecutiveBad > 0) return { text: 'OBSERVE', cls: 'c-below' };
+
+  return { text: 'STAY', cls: 'c-stay' };
+}
+
+function dayLabel(ds) {
+  const d = new Date(ds + 'T00:00:00');
+  const D = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const M = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return `${M[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} - ${D[d.getDay()]}`;
+}
+
+async function loadData() {
+  const endDate = document.getElementById('endDate').value;
+  const days = document.getElementById('daysSelect').value;
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true; btn.textContent = '⏳ Loading...';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('tableContainer').innerHTML = '';
+  try {
+    const r = await fetch(`/api/ndap?endDate=${endDate}&days=${days}`);
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    render(data);
+    document.getElementById('lastUpdated').textContent = 'Updated: ' + new Date().toLocaleTimeString('en-PH');
+  } catch(e) {
+    document.getElementById('tableContainer').innerHTML = `<div class="error">❌ ${e.message}</div>`;
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+    btn.disabled = false; btn.textContent = '🔄 Refresh';
+  }
+}
+
+function render({ dates, campaigns }) {
+  const byAccount = {};
+  for (const c of campaigns) {
+    if (!byAccount[c.accountName]) byAccount[c.accountName] = [];
+    byAccount[c.accountName].push(c);
+  }
+
+  let h = `<table>
+    <thead>
+      <tr class="hrow">
+        <th style="width:80px">BUDGET</th>
+        <th style="width:200px">CAMPAIGN</th>
+        <th style="width:90px">METRIC</th>
+        ${dates.map(d => `<th><div class="date-header">${dayLabel(d)}</div></th>`).join('')}
+      </tr>
+    </thead><tbody>`;
+
+  for (const [acc, camps] of Object.entries(byAccount)) {
+    h += `<tr class="acc-row"><td colspan="${3 + dates.length}">📢 ${acc}</td></tr>`;
+
+    for (const c of camps) {
+      const rcs = dates.map(d => {
+        const dd = c.dates[d];
+        return dd ? roasClass(dd.roas, dd.spend) : 'c-empty';
+      });
+
+      const totalRoasColor = c.totalRoas >= 3 ? '#4ade80' : c.totalRoas >= 2.7 ? '#fbbf24' : '#f87171';
+
+      // Campaign title
+      h += `<tr class="camp-title"><td colspan="${3 + dates.length}">📋 ${c.campaignName}</td></tr>`;
+
+      // 8 metric rows with rowspan on budget+campaign cells
+      const metrics = [
+        ['LEGEND', (d, rc) => `<td class="${rc}" style="font-size:0.65rem;text-align:center">AD ID:<br>${c.adId}</td>`],
+        ['ROAS',   (d, rc) => { const dd=c.dates[d]; return `<td class="${rc} val-big">${dd&&dd.spend>0 ? FMT2(dd.roas) : ''}</td>`; }],
+        ['CPP',    (d, rc) => { const dd=c.dates[d]; return `<td style="background:#fff;color:#000" class="val-sm">${dd&&dd.cpp>0 ? PHP(dd.cpp) : (dd&&dd.spend>0?'#DIV/0!':'')}</td>`; }],
+        ['COST/MSG', (d, rc) => { const dd=c.dates[d]; return `<td style="background:#fff;color:#000" class="val-sm">${dd&&dd.costPerMessage>0 ? PHP(dd.costPerMessage) : ''}</td>`; }],
+        ['GROSS SALES', (d, rc) => { const dd=c.dates[d]; return `<td style="background:#fff;color:#000" class="val-sm">${dd ? PHP(dd.grossSales) : ''}</td>`; }],
+        ['ACTUAL ADS SPENT', (d, rc) => { const dd=c.dates[d]; return `<td style="background:#fff;color:#000" class="val-sm">${dd&&dd.spend>0 ? PHP(dd.spend) : ''}</td>`; }],
+        ['Number of Orders', (d, rc) => { const dd=c.dates[d]; return `<td style="background:#fff;color:#000;text-align:center" class="val-sm">${dd ? dd.orders : ''}</td>`; }],
+        ['DELIVERED', (d, rc) => { const dd=c.dates[d]; return `<td style="background:#f0fff4;color:#00a854;text-align:center" class="val-sm">${dd&&dd.delivered>0 ? dd.delivered+' | '+PHP(dd.deliveredValue) : ''}</td>`; }],
+        ['RTS', (d, rc) => { const dd=c.dates[d]; return `<td style="background:#fff0f1;color:#cc1a2e;text-align:center" class="val-sm">${dd&&dd.rts>0 ? dd.rts+' | '+PHP(dd.rtsValue) : ''}</td>`; }],
+        ['SHIPPED', (d, rc) => { const dd=c.dates[d]; return `<td style="background:#fffde7;color:#b8860b;text-align:center" class="val-sm">${dd&&dd.shipped>0 ? dd.shipped+' | '+PHP(dd.shippedValue) : ''}</td>`; }],
+        ['DEL RATE', (d, rc) => { const dd=c.dates[d]; const dr=dd&&dd.delRate!=null?dd.delRate:null; const col=dr===null?'#aaa':dr>=80?'#00a854':dr>=65?'#e6a817':'#cc1a2e'; return `<td style="background:#fff;color:${col};text-align:center;font-weight:bold" class="val-sm">${dr!==null ? dr.toFixed(1)+'%' : ''}</td>`; }],
+        ['Action Plan', (d, rc, dIdx) => { const ap=actionForDay(c, dates, dIdx); return `<td class="${ap.cls}" style="text-align:center;font-weight:bold;font-size:0.8rem">${ap.text}</td>`; }],
+      ];
+
+      const totalRows = metrics.length;
+      metrics.forEach(([label, cellFn], idx) => {
+        h += `<tr class="mrow">`;
+        if (idx === 0) {
+          h += `<td class="budget-cell" rowspan="${totalRows}">
+            <div style="font-size:0.65rem;color:#aaa">BUDGET</div>
+            <div style="font-size:0.95rem;font-weight:bold;color:#ffd700">${PHP(c.budget)}</div>
+            <hr style="border-color:#1a3a6e;margin:5px 0">
+            <div style="font-size:0.62rem;color:#aaa">Total Sales</div>
+            <div class="ts">${PHP(c.totalSales)}</div>
+            <div style="font-size:0.62rem;color:#aaa;margin-top:3px">Total Spent</div>
+            <div class="tsp">${PHP(c.totalSpend)}</div>
+            <div style="font-size:0.62rem;color:#aaa;margin-top:3px">ROAS</div>
+            <div class="tr" style="color:${totalRoasColor}">${FMT2(c.totalRoas)}</div>
+            <hr style="border-color:#1a3a6e;margin:5px 0">
+            <div style="font-size:0.62rem;color:#aaa">Overall Del Rate</div>
+            ${c.overallDelRate !== null ? (() => {
+              const dr = c.overallDelRate;
+              const col = dr >= 80 ? '#4ade80' : dr >= 65 ? '#fbbf24' : '#f87171';
+              return `<div style="font-size:0.95rem;font-weight:bold;color:${col}">${dr.toFixed(1)}%</div>
+                      <div style="font-size:0.6rem;color:#aaa">${c.totalDelivered}D / ${c.totalRts}R</div>`;
+            })() : '<div style="color:#666;font-size:0.7rem">No data</div>'}
+          </td>
+          <td class="camp-cell" rowspan="${totalRows}">
+            <div style="color:#7ec8e3;font-weight:bold;font-size:0.72rem">${c.adName}</div>
+            <div style="color:#666;font-size:0.65rem;margin-top:3px">${c.accountName}</div>
+            <div style="margin-top:8px">
+              <button class="action-btn" style="background:#0066cc;color:#fff"
+                onclick="openActionModal('${c.campaignId}','${c.campaignName.replace(/'/g,"\\'").replace(/"/g,'&quot;')}','${c.accountName}','${(() => { const ap = actionForDay(c, dates, dates.length-1); return ap.text; })()}')"
+              >📋 Log Action</button>
+            </div>
+            ${(actionLogs[c.campaignId]||[]).slice(0,2).map(l =>
+              `<div class="logged-action">✅ ${l.action_taken}${l.new_budget ? ' → ₱'+Number(l.new_budget).toLocaleString() : ''} — ${l.done_by_name}</div>`
+            ).join('')}
+          </td>`;
+        }
+        h += `<td class="${idx === 0 ? 'mlabel-header' : 'mlabel'}">${label}</td>`;
+        h += dates.map((d, i) => cellFn(d, rcs[i], i)).join('');
+        h += `</tr>`;
+      });
+    }
+  }
+
+  h += `</tbody></table>`;
+  document.getElementById('tableContainer').innerHTML = h;
+}
+
+loadData();
+
+// PAGE → PRODUCT MAP
+// Keywords must match campaign name to group correctly
+const PAGE_MAP = [
+  { page: 'CSED PH',        fullName: 'Clear Sight Eye Drops PH',   product: 'Clear Sight',          keywords: ['csed','eye drop ph','clearsight eye','clear sight eye drops ph'] },
+  { page: 'Clear Sight CC', fullName: 'Clear Sight Cataract Care',  product: 'Clear Sight',          keywords: ['clear sight cc','cataract','cscc'] },
+  { page: 'PT Boutique',    fullName: 'Pterygium Eye Drops Boutique', product: 'Pterygium Eye Drops',  keywords: ['pterygium','pt boutique','eye drops boutique'] },
+  { page: 'Golden Rosary',  fullName: 'Vatican Holy Golden Rosary',   product: 'Vatican Golden Rosary',keywords: ['rosary','golden','vatican','blessed','by grace'] },
+  { page: 'Ginseng Serum',  fullName: 'Ginseng Serum',               product: 'Ginseng Serum',        keywords: ['ginseng'] },
+  { page: 'Sinuxyl',        fullName: 'Sinuxyl',                     product: 'Sinuxyl Inhaler',      keywords: ['sinuxyl'] },
+];
+
+function matchPage(campaignName) {
+  const cn = (campaignName || '').toLowerCase();
+  for (const p of PAGE_MAP) {
+    if (p.keywords.some(k => cn.includes(k))) return p.page;
+  }
+  return null;
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('ndap-legend').style.display = tab === 'ndap' ? 'flex' : 'none';
+  if (tab === 'checklist') {
+    if (!document.getElementById('checklistDate').value)
+      document.getElementById('checklistDate').value = new Date().toISOString().split('T')[0];
+    loadChecklist();
+  }
+  if (tab === 'history') loadHistory();
+}
+
+async function loadHistory() {
+  try {
+    const r = await fetch('/api/action-logs');
+    const logs = await r.json();
+    if (!logs.length) {
+      document.getElementById('historyContainer').innerHTML = '<div style="color:#888;padding:20px">No actions logged yet.</div>';
+      return;
+    }
+    let h = `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:600px">
+      <thead><tr style="background:#1a2035;color:#fff">
+        <th style="padding:8px;text-align:left;font-size:0.75rem">DATE</th>
+        <th style="padding:8px;text-align:left;font-size:0.75rem">CAMPAIGN</th>
+        <th style="padding:8px;text-align:center;font-size:0.75rem">RECOMMENDATION</th>
+        <th style="padding:8px;text-align:center;font-size:0.75rem">ACTION TAKEN</th>
+        <th style="padding:8px;text-align:right;font-size:0.75rem">NEW BUDGET</th>
+        <th style="padding:8px;text-align:center;font-size:0.75rem">BY</th>
+        <th style="padding:8px;text-align:center;font-size:0.75rem">TIMESTAMP</th>
+      </tr></thead><tbody>`;
+    logs.forEach((l, i) => {
+      const bg = i % 2 === 0 ? '#f8f9ff' : '#fff';
+      const aColor = l.action_taken === 'SCALED' ? '#00a854' : l.action_taken === 'KILLED' ? '#cc1a2e' : l.action_taken === 'SCALE DOWN' ? '#990000' : '#555';
+      h += `<tr style="background:${bg}">
+        <td style="padding:6px 8px;font-size:0.75rem;color:#555">${l.date || '—'}</td>
+        <td style="padding:6px 8px;font-size:0.75rem;max-width:200px;overflow:hidden;text-overflow:ellipsis">${l.campaign_name || l.campaign_key}</td>
+        <td style="padding:6px 8px;font-size:0.75rem;text-align:center;color:#0066cc">${l.recommendation || '—'}</td>
+        <td style="padding:6px 8px;font-size:0.75rem;text-align:center;font-weight:bold;color:${aColor}">${l.action_taken}</td>
+        <td style="padding:6px 8px;font-size:0.75rem;text-align:right">${l.new_budget ? '₱'+Number(l.new_budget).toLocaleString() : '—'}</td>
+        <td style="padding:6px 8px;font-size:0.75rem;text-align:center;color:#0066cc">${l.done_by_name}</td>
+        <td style="padding:6px 8px;font-size:0.7rem;color:#888;text-align:center">${new Date(l.created_at).toLocaleString('en-PH')}</td>
+      </tr>`;
+    });
+    h += '</tbody></table></div>';
+    document.getElementById('historyContainer').innerHTML = h;
+  } catch(e) {
+    document.getElementById('historyContainer').innerHTML = '<div style="color:#cc1a2e">Error loading history.</div>';
+  }
+}
+
+async function loadChecklist() {
+  document.getElementById('checklistLoading').style.display = 'block';
+  document.getElementById('checklistContainer').innerHTML = '';
+  try {
+    const endDate = document.getElementById('checklistDate').value || new Date().toISOString().split('T')[0];
+    const [ndapRes, budgetRes] = await Promise.all([
+      fetch(`/api/ndap?endDate=${endDate}&days=1`),
+      fetch(`/api/budgets/${endDate}`)
+    ]);
+    const data = await ndapRes.json();
+    const savedBudgets = await budgetRes.json();
+    if (data.error) throw new Error(data.error);
+    document.getElementById('checklistUpdated').textContent = 'Updated: ' + new Date().toLocaleTimeString('en-PH');
+    renderChecklist(data, endDate, savedBudgets);
+  } catch(e) {
+    document.getElementById('checklistContainer').innerHTML = `<div class="error">❌ ${e.message}</div>`;
+  } finally {
+    document.getElementById('checklistLoading').style.display = 'none';
+  }
+}
+
+async function toggleBudgetLock(pageKey, date, cellId) {
+  const cell = document.getElementById(cellId);
+  const input = cell.querySelector('input');
+  const btn = cell.querySelector('button');
+  const isLocked = cell.dataset.locked === 'true';
+
+  if (isLocked) {
+    // UNLOCK — make editable
+    const budget = parseFloat(cell.dataset.budget || 0);
+    cell.dataset.locked = 'false';
+    cell.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:center;gap:4px">
+        <span style="color:#888;font-size:0.8rem">₱</span>
+        <input type="number" value="${budget > 0 ? budget.toFixed(0) : ''}" placeholder="Enter budget"
+          style="width:90px;padding:3px 5px;border:1px solid #0066cc;border-radius:3px;font-size:0.8rem;text-align:right">
+        <button onclick="toggleBudgetLock('${pageKey}','${date}','${cellId}')" 
+          style="background:#1a2035;color:#fff;border:none;border-radius:3px;cursor:pointer;font-size:0.75rem;padding:2px 8px">🔒 Lock</button>
+      </div>`;
+    cell.querySelector('input').focus();
+  } else {
+    // LOCK — save + display
+    const val = cell.querySelector('input')?.value;
+    if (!val || isNaN(parseFloat(val))) { alert('Enter a valid budget first'); return; }
+    const budget = parseFloat(val);
+    const res = await fetch('/api/budget', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ page_key: pageKey, date, budget, locked: true })
+    });
+    const data = await res.json();
+    if (!data.success) { alert('Save failed: ' + (data.error || 'Unknown')); return; }
+    // Update cell in-place — no reload!
+    cell.dataset.locked = 'true';
+    cell.dataset.budget = budget;
+    cell.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:center;gap:6px">
+        <span style="font-weight:bold;color:#1a2035;font-size:0.85rem">₱${budget.toLocaleString('en-PH',{minimumFractionDigits:2})}</span>
+        <button onclick="toggleBudgetLock('${pageKey}','${date}','${cellId}')" 
+          style="background:#eee;border:1px solid #ccc;border-radius:3px;cursor:pointer;font-size:0.7rem;padding:1px 6px;color:#555">🔓 Edit</button>
+      </div>`;
+  }
+}
+
+function renderChecklist({ dates, campaigns }, endDate, savedBudgets = {}) {
+  const day = dates[0];
+
+  // Init page buckets from PAGE_MAP
+  const pageData = {};
+  for (const p of PAGE_MAP) {
+    pageData[p.page] = { ...p, spend: 0, sales: 0, orders: 0, impressions: 0, messages: 0, budget: 0, totalCostPerMsg: 0, cpmCount: 0 };
+  }
+  const unmapped = { page: 'Others', fullName: 'Others', product: '', spend: 0, sales: 0, orders: 0, impressions: 0, messages: 0, budget: 0, totalCostPerMsg: 0, cpmCount: 0 };
+
+  for (const c of campaigns) {
+    const dd = c.dates[day];
+    if (!dd) continue;
+    const pageKey = matchPage(c.campaignName) || matchPage(c.adName);
+    const bucket = pageKey ? pageData[pageKey] : unmapped;
+    bucket.spend += dd.spend || 0;
+    bucket.sales += dd.grossSales || 0;
+    bucket.orders += dd.orders || 0;
+    bucket.impressions += dd.impressions || 0;
+    bucket.messages += dd.messagesStarted || 0;
+    if (dd.costPerMessage > 0) { bucket.totalCostPerMsg += dd.costPerMessage; bucket.cpmCount++; }
+    bucket.budget += c.budget || 0; // SUM all campaign budgets per page
+  }
+
+  const pctColor = pct => pct >= 90 ? 'pct-bad' : pct >= 70 ? 'pct-warn' : 'pct-good';
+  let totalBudget = 0, totalSpend = 0, totalSales = 0;
+
+  let rows = [...Object.values(pageData)];  // No 'Others' row
+
+  // Total budget = sum of locked manual budgets (or fallback to Meta API budget)
+  rows.forEach(p => {
+    const se = savedBudgets[p.page] || null;
+    const mb = se ? (se.budget || 0) : 0;
+    const eb = mb > 0 ? mb : p.budget;
+    totalBudget += eb;
+    totalSpend += p.spend;
+    totalSales += p.sales;
+  });
+
+  let h = `
+  <div style="padding:12px 0 6px;font-size:0.85rem;color:#555;font-weight:bold">📅 ${dayLabel(day)}</div>
+  <div style="overflow-x:auto">
+  <table class="checklist-table">
+    <thead><tr>
+      <th style="text-align:left;min-width:200px">PAGE / PRODUCT</th>
+      <th>BUDGET</th>
+      <th>ADS SPENT</th>
+      <th>SPENT %</th>
+      <th>COST/MSG</th>
+      <th>NO. OF INQUIRIES</th>
+      <th>RUNNING ROAS</th>
+      <th>GROSS SALES</th>
+    </tr></thead><tbody>`;
+
+  for (const p of rows) {
+    if (p.spend === 0 && p.sales === 0) continue;
+    const cpm = p.impressions > 0 ? (p.spend / p.impressions * 1000) : 0;
+    const avgCostPerMsg = p.spend > 0 && p.messages > 0 ? (p.spend / p.messages) : 0;
+    const inquiries = p.messages || 0;
+    const savedEntry = savedBudgets[p.page] || null;
+    const manualBudget = savedEntry ? (savedEntry.budget || 0) : 0;
+    const effectiveBudget = manualBudget > 0 ? manualBudget : p.budget;
+    const roas = p.spend > 0 ? p.sales / p.spend : 0;
+    const spentPct = effectiveBudget > 0 ? (p.spend / effectiveBudget * 100) : 0;
+    const roasColor = roas >= 3 ? '#00a854' : roas >= 2.7 ? '#e6a817' : roas > 0 ? '#cc1a2e' : '#aaa';
+    h += `<tr>
+      <td class="page-name">${p.fullName}<br><span style="font-size:0.7rem;color:#888;font-weight:normal">${p.product}</span></td>
+      <td style="padding:2px 6px;white-space:nowrap;text-align:center"
+          id="budget-cell-${p.page.replace(/[^a-zA-Z0-9]/g,'_')}"
+          data-locked="${savedEntry && savedEntry.locked ? 'true' : 'false'}"
+          data-budget="${effectiveBudget}">
+        ${(savedEntry && savedEntry.locked)
+          ? `<div style="display:flex;align-items:center;justify-content:center;gap:6px">
+               <span style="font-weight:bold;color:#1a2035;font-size:0.85rem">₱${Number(effectiveBudget).toLocaleString('en-PH',{minimumFractionDigits:2})}</span>
+               <button onclick="toggleBudgetLock('${p.page}','${endDate}','budget-cell-${p.page.replace(/[^a-zA-Z0-9]/g,'_')}')" 
+                 style="background:#eee;border:1px solid #ccc;border-radius:3px;cursor:pointer;font-size:0.7rem;padding:1px 6px;color:#555">🔓 Edit</button>
+             </div>`
+          : `<div style="display:flex;align-items:center;justify-content:center;gap:4px">
+               <span style="color:#888;font-size:0.8rem">₱</span>
+               <input type="number" value="${effectiveBudget > 0 ? effectiveBudget.toFixed(0) : ''}" placeholder="Enter budget"
+                 style="width:90px;padding:3px 5px;border:1px solid #0066cc;border-radius:3px;font-size:0.8rem;text-align:right">
+               <button onclick="toggleBudgetLock('${p.page}','${endDate}','budget-cell-${p.page.replace(/[^a-zA-Z0-9]/g,'_')}')" 
+                 style="background:#1a2035;color:#fff;border:none;border-radius:3px;cursor:pointer;font-size:0.75rem;padding:2px 8px">🔒 Lock</button>
+             </div>`
+        }
+      </td>
+      <td>${p.spend > 0 ? PHP(p.spend) : '—'}</td>
+      <td class="${pctColor(spentPct)}">${p.budget > 0 ? spentPct.toFixed(1)+'%' : '—'}</td>
+      <td>${avgCostPerMsg > 0 ? PHP(avgCostPerMsg) : '—'}</td>
+      <td>${inquiries > 0 ? inquiries.toLocaleString() : '—'}</td>
+      <td style="color:${roasColor};font-weight:bold">${p.spend > 0 ? FMT2(roas) : '—'}</td>
+      <td>${p.sales > 0 ? PHP(p.sales) : '—'}</td>
+    </tr>`;
+  }
+
+  const totalLockedBudget = rows.reduce((sum, p) => {
+    const se = savedBudgets[p.page] || null;
+    return sum + (se && se.locked && se.budget ? se.budget : 0);
+  }, 0);
+  const budgetForPct = totalLockedBudget > 0 ? totalLockedBudget : totalBudget;
+  const totalPct = budgetForPct > 0 ? (totalSpend / budgetForPct * 100) : 0;
+  const totalRoas = totalSpend > 0 ? totalSales / totalSpend : 0;
+  h += `<tr class="total-row">
+    <td style="text-align:left">TOTAL</td>
+    <td>${PHP(totalLockedBudget > 0 ? totalLockedBudget : totalBudget)}</td>
+    <td>${PHP(totalSpend)}</td>
+    <td>${totalPct.toFixed(1)}%</td>
+    <td>—</td><td>—</td>
+    <td>${FMT2(totalRoas)}</td>
+    <td>${PHP(totalSales)}</td>
+  </tr></tbody></table></div>`;
+
+  document.getElementById('checklistContainer').innerHTML = h;
+}
+</script>
+</body>
+</html>
